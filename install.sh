@@ -43,8 +43,12 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLISTEOF
 </plist>
 PLISTEOF
 
-echo "==> Ad-hoc signing (stable identifier so the Accessibility grant persists)"
-codesign --force --sign - --identifier "$BUNDLE_ID" "$APP_DIR"
+# An ad-hoc signature's default designated requirement is the binary's cdhash,
+# which changes on every rebuild — and macOS ties the Accessibility grant to it.
+# Requiring only the bundle identifier keeps the grant valid across rebuilds.
+echo "==> Ad-hoc signing (identifier-based requirement so the Accessibility grant survives rebuilds)"
+codesign --force --sign - --identifier "$BUNDLE_ID" \
+  -r="designated => identifier \"$BUNDLE_ID\"" "$APP_DIR"
 
 echo "==> Installing CLI to $BIN_DIR/chrome-allow-debug"
 mkdir -p "$BIN_DIR"
@@ -99,8 +103,8 @@ Privacy & Security › Accessibility, enable "ChromeAllowDebug".
 If it isn't listed, click +, press ⌘⇧G, and add:
   $APP_DIR
 
-No restart needed — the daemon re-checks every second and starts
-working the instant you enable it.
+No restart needed — the daemon restarts itself as soon as you
+enable it.
 
 Watch it:   tail -f "$LOG"
 Uninstall:  ./uninstall.sh

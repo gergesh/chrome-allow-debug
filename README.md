@@ -20,12 +20,14 @@ This tool watches for that specific sheet and presses **Allow** for you, using t
 
 ## Only that dialog
 
-The watcher clicks **only** when *both* conditions hold:
+Chromium shows the dialog either as a modal sheet on a browser window, or as a standalone window of its own. The watcher clicks **only** when *both* conditions hold:
 
-1. the element is a modal **`AXSheet`** whose descendant text contains **"debug"**, and
+1. the container is either
+   - a modal **`AXSheet`** whose descendant text contains **"debug"**, or
+   - a window whose title contains **"remote debugging"** and that holds no web content, and
 2. the button's accessibility label is exactly **"Allow"**.
 
-Web permission bubbles (location, notifications, camera) aren't sheets. Other native sheets (print, save, file pickers) don't contain that text. So nothing else is ever touched.
+Web content is never searched, so a page's text or buttons can't satisfy either check. Web permission bubbles (location, notifications, camera) are neither sheets nor titled that way. Other native sheets (print, save, file pickers) don't contain that text. So nothing else is ever touched.
 
 ## How it works
 
@@ -50,7 +52,7 @@ cd chrome-allow-debug
 
 Then do the **one manual step** the installer can't do for you: in **System Settings › Privacy & Security › Accessibility**, enable **ChromeAllowDebug** (the installer opens this pane for you). If it isn't listed, click **+**, press ⌘⇧G, and add `~/Applications/ChromeAllowDebug.app`.
 
-No restart needed — the daemon re-checks every second and starts working the instant you enable it.
+No restart needed. When the Accessibility list changes, the daemon exits and launchd immediately starts a fresh copy that sees the new permission.
 
 > macOS only lets *you* grant Accessibility, never a script — that's the whole point of the permission. This one toggle is unavoidable for anything that clicks native OS UI.
 
@@ -93,7 +95,7 @@ Chrome (stable/beta/canary/dev), Chromium, Brave, Microsoft Edge, Vivaldi, Opera
 ## Caveats
 
 - **Keeps the browser's accessibility tree enabled.** Any AX-based tool does this; the overhead is negligible in practice.
-- **Ad-hoc signed.** Because there's no Developer ID, macOS may occasionally ask you to re-enable it in Accessibility after a rebuild/update. It's a one-toggle fix when it happens.
+- **Ad-hoc signed, identified by bundle ID.** There's no Developer ID, so the signature's designated requirement is just the bundle identifier (`com.yoav.chromeallowdebug`). That keeps the Accessibility grant valid across rebuilds, but it also means any other binary you ad-hoc sign with that same identifier would inherit the grant. If you installed a version from before this change, you'll need to enable it in Accessibility once more.
 - **English UI.** Matching keys on the literal strings "debug" and "Allow". Localized Chrome would need those adjusted.
 - Turning the prompt off entirely (no tool needed) is also possible via the browser's own `#remote-debugging-*` settings, but that disables the safeguard globally; this tool keeps it and just answers it for you.
 
